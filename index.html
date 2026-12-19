@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Margin Calculator — price, margin, markup, break-even</title>
+<style>
+:root{--bg:#101820;--panel:#182430;--line:#2b3d4f;--txt:#e8f0f7;--mut:#93a7ba;--acc:#ffb020;--good:#4cc38a;--bad:#e5736b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 22px 44px}
+h1{margin:0;font-size:27px;letter-spacing:-.5px}h1 span{color:var(--acc)}
+.sub{color:var(--mut);margin:4px 0 22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 12px}
+label{font-size:13px;color:var(--mut);display:block;margin:14px 0 5px}label:first-of-type{margin-top:0}
+input,select{width:100%;background:#0d141c;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:10px 12px;font-size:16px;outline:0}
+input:focus{border-color:var(--acc)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big{font-size:34px;font-weight:750;letter-spacing:-.5px}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.result{background:#0d141c;border:1px solid var(--line);border-radius:10px;padding:14px}
+.result span{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.06em;display:block}
+.result b{font-size:23px}
+.bar{height:16px;border-radius:8px;background:#0d141c;border:1px solid var(--line);overflow:hidden;display:flex;margin-top:8px}
+.bar .cost{background:#5b7a99}.bar .profit{background:var(--good)}
+.legend{display:flex;gap:18px;color:var(--mut);font-size:13px;margin-top:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:500;font-size:13px}
+td input{padding:6px 8px;font-size:14px;text-align:right}
+button{background:#0d141c;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px 15px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+.note{color:var(--mut);font-size:13.5px}
+.warn{color:var(--bad);font-weight:600}
+</style></head><body><div class="wrap">
+<h1>Margin <span>Calculator</span></h1>
+<p class="sub">Margin and markup are not the same number — this keeps them straight, works backwards from a target, and finds your break-even point.</p>
+
+<div class="grid">
+<div class="card"><h2>Your numbers</h2>
+<div class="row">
+<div><label>Cost per unit ($)</label><input id="cost" type="number" min="0" step="any" value="60"></div>
+<div><label>Selling price ($)</label><input id="price" type="number" min="0" step="any" value="100"></div>
+</div>
+<label>…or set price from a target</label>
+<div class="row">
+<div><select id="targetKind"><option value="margin">Target margin %</option><option value="markup">Target markup %</option></select></div>
+<div style="display:flex;gap:8px"><input id="targetVal" type="number" step="any" value="40"><button id="applyTarget" style="white-space:nowrap">Set price</button></div>
+</div>
+<label>Fixed costs to cover ($ / month)</label>
+<input id="fixed" type="number" min="0" step="any" value="4000">
+<label>Units you expect to sell</label>
+<input id="units" type="number" min="0" step="any" value="150">
+<p class="note" id="warn"></p>
+</div>
+
+<div class="card"><h2>What that means</h2>
+<div class="results">
+<div class="result"><span>Profit per unit</span><b id="rProfit">—</b></div>
+<div class="result"><span>Gross margin</span><b id="rMargin">—</b></div>
+<div class="result"><span>Markup on cost</span><b id="rMarkup">—</b></div>
+<div class="result"><span>Break-even units</span><b id="rBreak">—</b></div>
+<div class="result"><span>Revenue at expected units</span><b id="rRev">—</b></div>
+<div class="result"><span>Net after fixed costs</span><b id="rNet">—</b></div>
+</div>
+<div class="bar"><div class="cost" id="barCost"></div><div class="profit" id="barProfit"></div></div>
+<div class="legend"><span><span class="dot" style="background:#5b7a99"></span>Cost share of price</span>
+<span><span class="dot" style="background:var(--good)"></span>Profit share (margin)</span></div>
+<p class="note" id="explain" style="margin-top:14px"></p>
+</div>
+</div>
+
+<div class="card"><h2>Scenario compare — edit the prices</h2>
+<table><thead><tr><th>Scenario</th><th>Price</th><th>Margin</th><th>Markup</th><th>Profit / unit</th><th>Break-even</th><th>Net at expected units</th></tr></thead>
+<tbody id="scenarios"></tbody></table>
+<p class="note">Scenarios start at −10%, current, and +10% of your price. Change any price cell to test your own.</p>
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>(n<0?'−$':'$')+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>isFinite(n)?n.toFixed(1)+'%':'—';
+let scenarioPrices=null;
+function calc(cost,price,fixed,units){
+  const profit=price-cost;
+  return {profit,
+    margin:price>0?profit/price*100:NaN,
+    markup:cost>0?profit/cost*100:NaN,
+    breakEven:profit>0?Math.ceil(fixed/profit):Infinity,
+    revenue:price*units,
+    net:profit*units-fixed};
+}
+function update(resetScenarios){
+  const cost=+$('cost').value||0, price=+$('price').value||0,
+        fixed=+$('fixed').value||0, units=+$('units').value||0;
+  const r=calc(cost,price,fixed,units);
+  $('rProfit').textContent=money(r.profit);
+  $('rProfit').style.color=r.profit>=0?'var(--good)':'var(--bad)';
+  $('rMargin').textContent=pct(r.margin);
+  $('rMarkup').textContent=pct(r.markup);
+  $('rBreak').textContent=isFinite(r.breakEven)?r.breakEven.toLocaleString():'never';
+  $('rRev').textContent=money(r.revenue);
+  $('rNet').textContent=money(r.net);
+  $('rNet').style.color=r.net>=0?'var(--good)':'var(--bad)';
+  const costShare=price>0?Math.min(100,Math.max(0,cost/price*100)):0;
+  $('barCost').style.width=costShare+'%';
+  $('barProfit').style.width=(100-costShare)+'%';
+  $('warn').innerHTML=price<=cost&&price>0?'<span class="warn">Price is at or below cost — every sale loses money before fixed costs.</span>':'';
+  $('explain').textContent=price>0&&cost>0?
+    'A '+pct(r.markup)+' markup on a '+money(cost)+' cost gives a '+money(price)+' price, and the profit is '+
+    pct(r.margin)+' of that price — that is the margin. Same dollars, two different denominators.':'';
+  if(resetScenarios||!scenarioPrices)
+    scenarioPrices=[price*0.9,price,price*1.1].map(p=>Math.round(p*100)/100);
+  const names=['10% lower','Current price','10% higher'];
+  $('scenarios').innerHTML=scenarioPrices.map((p,i)=>{
+    const s=calc(cost,p,fixed,units);
+    return '<tr><td>'+names[i]+'</td><td><input type="number" step="any" min="0" value="'+p+'" data-i="'+i+'"></td>'+
+      '<td>'+pct(s.margin)+'</td><td>'+pct(s.markup)+'</td><td>'+money(s.profit)+'</td>'+
+      '<td>'+(isFinite(s.breakEven)?s.breakEven.toLocaleString():'never')+'</td>'+
+      '<td style="color:'+(s.net>=0?'var(--good)':'var(--bad)')+'">'+money(s.net)+'</td></tr>';
+  }).join('');
+  document.querySelectorAll('#scenarios input').forEach(inp=>{
+    inp.addEventListener('input',()=>{ scenarioPrices[+inp.dataset.i]=+inp.value||0;
+      const keep=[...document.querySelectorAll('#scenarios input')].map(x=>x.value);
+      update(false);
+      document.querySelectorAll('#scenarios input').forEach((x,i)=>{x.value=keep[i];});
+      const el=document.querySelector('#scenarios input[data-i="'+inp.dataset.i+'"]');
+      el.focus(); el.setSelectionRange(el.value.length,el.value.length);
+    });
+  });
+  localStorage.setItem('margin-calculator',JSON.stringify({cost,price,fixed,units}));
+}
+['cost','fixed','units'].forEach(id=>$(id).addEventListener('input',()=>update(true)));
+$('price').addEventListener('input',()=>update(true));
+$('applyTarget').onclick=()=>{
+  const cost=+$('cost').value||0, t=+$('targetVal').value||0;
+  let price;
+  if($('targetKind').value==='margin'){
+    if(t>=100){alert('A margin of 100% or more is impossible — price would have to be infinite.');return;}
+    price=cost/(1-t/100);
+  }else price=cost*(1+t/100);
+  $('price').value=Math.round(price*100)/100;
+  update(true);
+};
+try{ const s=JSON.parse(localStorage.getItem('margin-calculator')||'null');
+  if(s){$('cost').value=s.cost;$('price').value=s.price;$('fixed').value=s.fixed;$('units').value=s.units;}
+}catch(e){}
+update(true);
+</script></body></html>
