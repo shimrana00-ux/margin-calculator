@@ -1,26 +1,24 @@
 # Margin Calculator
 
-Margin and markup sound interchangeable and absolutely are not: a 40% markup
-on a $60 cost is an $84 price, and the profit in that price is a 28.6% margin.
-This calculator keeps the two straight and shows its work.
+A browser-based pricing workbench from Eleanor Ridge. Compare unit cost and selling price, distinguish gross margin from markup, work backward from a target, and estimate break-even volume.
 
-## What you get
+## Features
 
-- Profit per unit, gross margin %, and markup % from cost and price
-- Work backwards: enter a target margin or target markup and it sets the price
-  (and refuses impossible margins of 100%+)
-- Break-even units against monthly fixed costs
-- Revenue and net profit at your expected sales volume
-- A cost-vs-profit bar showing what share of every price dollar is yours
-- Scenario table comparing -10%, current, and +10% prices, with editable
-  price cells for testing your own numbers
+- Calculate gross profit per unit, gross margin, and markup on cost.
+- Set a selling price from a target gross margin or markup.
+- Estimate break-even units against monthly fixed costs.
+- Project revenue and net contribution at an expected sales volume.
+- Compare lower, current, and higher price scenarios; edit each scenario directly.
+- Persist the core assumptions in the current browser's local storage.
 
-Inputs persist in local storage between visits.
+## Definitions and limitations
 
-## Run it
+Gross margin is gross profit divided by selling price. Markup is gross profit divided by unit cost. Break-even units are estimated as fixed costs divided by positive contribution per unit, rounded up. This simplified model excludes taxes, variable selling costs beyond the entered unit cost, inventory effects, financing, and other overhead not entered as fixed costs. It is a planning calculator, not accounting or tax advice.
 
-One self-contained `index.html` - open it in any browser, no build step.
+## Run locally
+
+Open `index.html` in a modern browser. No build step or third-party dependencies are required.
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
