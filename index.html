@@ -272,7 +272,7 @@ try{
   if(s && typeof s==='object' && !Array.isArray(s)){
     ['cost','price','fixed','units'].forEach(id=>{
       const n=Number(s[id]);
-      if(Number.isFinite(n)&&n>=0)$ (id).value=Math.min(n,1000000000);
+      if(Number.isFinite(n)&&n>=0)$(id).value=Math.min(n,1000000000);
     });
   }
 }catch(e){}
