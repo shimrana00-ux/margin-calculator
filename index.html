@@ -156,18 +156,18 @@ window.addEventListener('pointermove',move,{passive:true});})();
 <div class="grid">
 <div class="card"><h2>Your numbers</h2>
 <div class="row">
-<div><label>Cost per unit ($)</label><input id="cost" type="number" min="0" step="any" value="60"></div>
-<div><label>Selling price ($)</label><input id="price" type="number" min="0" step="any" value="100"></div>
+<div><label>Cost per unit ($)</label><input id="cost" type="number" min="0" max="1000000000" step="any" value="60"></div>
+<div><label>Selling price ($)</label><input id="price" type="number" min="0" max="1000000000" step="any" value="100"></div>
 </div>
 <label>…or set price from a target</label>
 <div class="row">
 <div><select id="targetKind"><option value="margin">Target margin %</option><option value="markup">Target markup %</option></select></div>
-<div style="display:flex;gap:8px"><input id="targetVal" type="number" step="any" value="40"><button id="applyTarget" style="white-space:nowrap">Set price</button></div>
+<div style="display:flex;gap:8px"><input id="targetVal" type="number" min="0" max="1000000000" step="any" value="40"><button id="applyTarget" style="white-space:nowrap">Set price</button></div>
 </div>
 <label>Fixed costs to cover ($ / month)</label>
-<input id="fixed" type="number" min="0" step="any" value="4000">
+<input id="fixed" type="number" min="0" max="1000000000" step="any" value="4000">
 <label>Units you expect to sell</label>
-<input id="units" type="number" min="0" step="any" value="150">
+<input id="units" type="number" min="0" max="1000000000" step="any" value="150">
 <p class="note" id="warn"></p>
 </div>
 
@@ -207,9 +207,17 @@ function calc(cost,price,fixed,units){
     revenue:price*units,
     net:profit*units-fixed};
 }
+function readScenarioPrice(value){
+  const n=Number(value);
+  return Number.isFinite(n)&&n>0?Math.min(n,1000000000):0;
+}
+function readAmount(id){
+  const n=Number($(id).value);
+  return Number.isFinite(n)&&n>0?Math.min(n,1000000000):0;
+}
 function update(resetScenarios){
-  const cost=+$('cost').value||0, price=+$('price').value||0,
-        fixed=+$('fixed').value||0, units=+$('units').value||0;
+  const cost=readAmount('cost'), price=readAmount('price'),
+        fixed=readAmount('fixed'), units=readAmount('units');
   const r=calc(cost,price,fixed,units);
   $('rProfit').textContent=money(r.profit);
   $('rProfit').style.color=r.profit>=0?'var(--good)':'var(--bad)';
@@ -231,13 +239,13 @@ function update(resetScenarios){
   const names=['10% lower','Current price','10% higher'];
   $('scenarios').innerHTML=scenarioPrices.map((p,i)=>{
     const s=calc(cost,p,fixed,units);
-    return '<tr><td>'+names[i]+'</td><td><input type="number" step="any" min="0" value="'+p+'" data-i="'+i+'"></td>'+
+    return '<tr><td>'+names[i]+'</td><td><input type="number" step="any" min="0" max="1000000000" value="'+p+'" data-i="'+i+'"></td>'+
       '<td>'+pct(s.margin)+'</td><td>'+pct(s.markup)+'</td><td>'+money(s.profit)+'</td>'+
       '<td>'+(isFinite(s.breakEven)?s.breakEven.toLocaleString():'never')+'</td>'+
       '<td style="color:'+(s.net>=0?'var(--good)':'var(--bad)')+'">'+money(s.net)+'</td></tr>';
   }).join('');
   document.querySelectorAll('#scenarios input').forEach(inp=>{
-    inp.addEventListener('input',()=>{ scenarioPrices[+inp.dataset.i]=+inp.value||0;
+    inp.addEventListener('input',()=>{ scenarioPrices[+inp.dataset.i]=readScenarioPrice(inp.value);
       const keep=[...document.querySelectorAll('#scenarios input')].map(x=>x.value);
       update(false);
       document.querySelectorAll('#scenarios input').forEach((x,i)=>{x.value=keep[i];});
@@ -250,7 +258,7 @@ function update(resetScenarios){
 ['cost','fixed','units'].forEach(id=>$(id).addEventListener('input',()=>update(true)));
 $('price').addEventListener('input',()=>update(true));
 $('applyTarget').onclick=()=>{
-  const cost=+$('cost').value||0, t=+$('targetVal').value||0;
+  const cost=readAmount('cost'), t=readAmount('targetVal');
   let price;
   if($('targetKind').value==='margin'){
     if(t>=100){alert('A margin of 100% or more is impossible — price would have to be infinite.');return;}
@@ -259,8 +267,14 @@ $('applyTarget').onclick=()=>{
   $('price').value=Math.round(price*100)/100;
   update(true);
 };
-try{ const s=JSON.parse(localStorage.getItem('margin-calculator')||'null');
-  if(s){$('cost').value=s.cost;$('price').value=s.price;$('fixed').value=s.fixed;$('units').value=s.units;}
+try{
+  const s=JSON.parse(localStorage.getItem('margin-calculator')||'null');
+  if(s && typeof s==='object' && !Array.isArray(s)){
+    ['cost','price','fixed','units'].forEach(id=>{
+      const n=Number(s[id]);
+      if(Number.isFinite(n)&&n>=0)$ (id).value=Math.min(n,1000000000);
+    });
+  }
 }catch(e){}
 update(true);
 </script></body></html>
